@@ -1231,18 +1231,19 @@ function ordenCond(c){
 
 // SORT STOCK
 function sortStock(){
+  // Orden: primero el modelo de menor a mayor (11, 12, 13... y dentro Plus/Pro/Pro Max),
+  // después la condición, y por último el precio.
   function modelTier(p){
-    // iPhone DUO no lleva número: va al final, arriba del 18 Pro Max
-    if(/\bduo\b/i.test(p.model)){
-      return [ordenCond(p.condition), 18*10+4, p.priceUSD];
-    }
+    // iPhone DUO no lleva número: va al final, después del 18 Pro Max
+    if(/\bduo\b/i.test(p.model)) return 18*10+4;
     var n=parseInt((p.model.match(/iPhone (\d+)/)||[])[1]||0);
     var tier=p.model.indexOf('Pro Max')>-1?3:p.model.indexOf('Pro')>-1?2:p.model.indexOf('Plus')>-1?1:p.model.indexOf(' E')>-1?-1:0;
-    return [ordenCond(p.condition), n*10+tier, p.priceUSD];
+    return n*10+tier;
   }
   stockData.sort(function(a,b){
-    var ta=modelTier(a),tb=modelTier(b);
-    return ta[0]-tb[0]||ta[1]-tb[1]||ta[2]-tb[2];
+    return modelTier(a)-modelTier(b)
+        || ordenCond(a.condition)-ordenCond(b.condition)
+        || (a.priceUSD||0)-(b.priceUSD||0);
   });
 }
 
