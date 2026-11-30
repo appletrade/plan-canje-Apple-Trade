@@ -1363,10 +1363,10 @@ function renderProducts(filter){
   filtered.sort((a,b)=>{
     const modelNum = m => {
       // iPhone DUO no lleva número: va al final, por encima del 18 Pro Max
-      if(/\bduo\b/i.test(m.model)) return 18*10 + 4;
+      if(/\bduo\b/i.test(m.model)) return 1899;
       const n = parseInt((m.model.match(/iPhone (\d+)/)||[])[1]||0);
-      const tier = m.model.includes('Pro Max')?3:m.model.includes('Pro')?2:m.model.includes('Plus')?1:m.model.includes(' E')?-1:0;
-      return n*10 + tier;
+      const tier = m.model.includes('Pro Max')?30:m.model.includes('Pro')?20:m.model.includes(' Air')?15:m.model.includes('Plus')?10:m.model.includes(' E')?-10:0;
+      return n*100 + tier;
     };
     const diff = modelNum(a) - modelNum(b);
     if(diff !== 0) return diff;

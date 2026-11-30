@@ -1231,18 +1231,39 @@ function ordenCond(c){
 
 // SORT STOCK
 function sortStock(){
-  // Orden: primero el modelo de menor a mayor (11, 12, 13... y dentro Plus/Pro/Pro Max),
-  // después la condición, y por último el precio.
+  // Orden: primero usados y outlet, despues los nuevos en caja sellada.
+  // Dentro de cada grupo: modelo, GB, bateria (de menor a mayor) y precio.
+  function grupo(p){ return (p.condition||'').trim()==='Nuevo en caja sellada' ? 1 : 0; }
   function modelTier(p){
-    // iPhone DUO no lleva número: va al final, después del 18 Pro Max
-    if(/\bduo\b/i.test(p.model)) return 18*10+4;
+    // iPhone DUO no lleva numero: va al final de todo
+    if(/\bduo\b/i.test(p.model)) return 1899;
     var n=parseInt((p.model.match(/iPhone (\d+)/)||[])[1]||0);
-    var tier=p.model.indexOf('Pro Max')>-1?3:p.model.indexOf('Pro')>-1?2:p.model.indexOf('Plus')>-1?1:p.model.indexOf(' E')>-1?-1:0;
-    return n*10+tier;
+    // Pro Max > Pro > Air > Plus > base > E
+    var tier=p.model.indexOf('Pro Max')>-1?30:p.model.indexOf('Pro')>-1?20:p.model.indexOf(' Air')>-1?15:p.model.indexOf('Plus')>-1?10:p.model.indexOf(' E')>-1?-10:0;
+    return n*100+tier;
+  }
+  function gb(p){
+    var m=String(p.storage||'').toUpperCase().match(/(\d+)\s*(GB|TB)/);
+    if(!m) return 1e6;                      // sin dato, al final
+    return parseInt(m[1]) * (m[2]==='TB' ? 1024 : 1);
+  }
+  function bat(p){
+    var b=String(p.battery||'').trim();
+    if(!b) return 1e6;                      // sin bateria (los sellados), al final
+    if(b.indexOf('-80')>-1) return 0;       // "menos de 80%" es lo mas bajo
+    var m=b.match(/(\d+)/);
+    return m ? parseInt(m[1]) : 1e6;
+  }
+  function subCond(p){                      // dentro del grupo de usados: seminuevo y despues outlet
+    var c=(p.condition||'').trim();
+    return c==='Seminuevo' ? 0 : c==='Outlet' ? 1 : 2;
   }
   stockData.sort(function(a,b){
-    return modelTier(a)-modelTier(b)
-        || ordenCond(a.condition)-ordenCond(b.condition)
+    return grupo(a)-grupo(b)
+        || modelTier(a)-modelTier(b)
+        || gb(a)-gb(b)
+        || bat(a)-bat(b)
+        || subCond(a)-subCond(b)
         || (a.priceUSD||0)-(b.priceUSD||0);
   });
 }
